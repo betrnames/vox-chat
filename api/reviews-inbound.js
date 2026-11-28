@@ -88,7 +88,7 @@ function twiml(message) {
 
 async function readRawBody(req) {
   if (typeof req.body === 'string') return req.body
-  if (req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) {
+  if (req.body && typeof req.body === 'object') {
     // Already parsed object (JSON or form)
     return null
   }

@@ -19,6 +19,10 @@ function getClientIp(req) {
 
 function checkRateLimit(ip) {
   const now = Date.now()
+  // Lazy cleanup (no module-scope timers: Workers forbid them)
+  if (rateLimitHits.size > 500) {
+    for (const [k, e] of rateLimitHits.entries()) if (now >= e.resetAt) rateLimitHits.delete(k)
+  }
   let entry = rateLimitHits.get(ip)
   if (!entry || now >= entry.resetAt) {
     entry = { count: 0, resetAt: now + RATE_LIMIT_WINDOW_MS }
@@ -29,13 +33,6 @@ function checkRateLimit(ip) {
 }
 
 // Drop expired IP windows every 10 minutes
-const rateLimitCleanup = setInterval(function () {
-  const now = Date.now()
-  for (const [ip, entry] of rateLimitHits.entries()) {
-    if (now >= entry.resetAt) rateLimitHits.delete(ip)
-  }
-}, RATE_LIMIT_WINDOW_MS)
-if (typeof rateLimitCleanup.unref === 'function') rateLimitCleanup.unref()
 
 const DEMO_PROMPT = `You are the AI Receptionist for Valley Air Pros, a sample HVAC / plumbing / electrical contractor serving Manteca, Turlock, Modesto, Stockton, Tracy, Lathrop, Ripon, Escalon, and Oakdale in California's Central Valley (209 area code).
 

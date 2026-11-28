@@ -24,6 +24,10 @@ function getClientIp(req) {
 
 function checkRateLimit(ip) {
   const now = Date.now()
+  // Lazy cleanup (no module-scope timers: Workers forbid them)
+  if (rateLimitHits.size > 500) {
+    for (const [k, e] of rateLimitHits.entries()) if (now >= e.resetAt) rateLimitHits.delete(k)
+  }
   let entry = rateLimitHits.get(ip)
   if (!entry || now >= entry.resetAt) {
     entry = { count: 0, resetAt: now + RATE_LIMIT_WINDOW_MS }
@@ -33,19 +37,12 @@ function checkRateLimit(ip) {
   return entry.count <= RATE_LIMIT_MAX
 }
 
-const rateLimitCleanup = setInterval(function () {
-  const now = Date.now()
-  for (const [ip, entry] of rateLimitHits.entries()) {
-    if (now >= entry.resetAt) rateLimitHits.delete(ip)
-  }
-}, RATE_LIMIT_WINDOW_MS)
-if (typeof rateLimitCleanup.unref === 'function') rateLimitCleanup.unref()
 
 const VAPI_API = 'https://api.vapi.ai'
-const PHONE_NUMBER_ID = process.env.VAPI_PHONE_NUMBER_ID || ''
+const PHONE_NUMBER_ID = () => process.env.VAPI_PHONE_NUMBER_ID || ''
 const LUIS_E164 = () =>
   normalizePhone(process.env.LUIS_PHONE_NUMBER || process.env.REVIEW_OWNER_PHONE || '')
-const TRANSFER_TOOL_ID = process.env.VAPI_TRANSFER_TOOL_ID || ''
+const TRANSFER_TOOL_ID = () => process.env.VAPI_TRANSFER_TOOL_ID || ''
 
 function clean(s, max = 200) {
   if (typeof s !== 'string') return ''
@@ -53,7 +50,7 @@ function clean(s, max = 200) {
 }
 
 async function readBody(req) {
-  if (req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) {
+  if (req.body && typeof req.body === 'object') {
     return req.body
   }
   if (typeof req.body === 'string') {
@@ -126,7 +123,7 @@ async function callVisitorThenTransferToLuis({ name, phone, reason }) {
   const privateKey = (process.env.VAPI_PRIVATE_KEY || process.env.VAPI_API_KEY || '').trim()
   const luis = LUIS_E164()
   const visitor = normalizePhone(phone)
-  if (!privateKey || !luis || !visitor || !PHONE_NUMBER_ID) {
+  if (!privateKey || !luis || !visitor || !PHONE_NUMBER_ID()) {
     return { ok: false, error: 'missing_config_or_visitor_phone' }
   }
 
@@ -138,7 +135,7 @@ async function callVisitorThenTransferToLuis({ name, phone, reason }) {
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      phoneNumberId: PHONE_NUMBER_ID,
+      phoneNumberId: PHONE_NUMBER_ID(),
       customer: { number: visitor, name: name || undefined },
       assistant: {
         name: 'Vox bridge to Luis',
@@ -155,7 +152,7 @@ Do not ask questions. Do not chat. One short connecting line only.
 Reason they wanted Luis: ${reason || 'live person'}.`,
             },
           ],
-          toolIds: [TRANSFER_TOOL_ID],
+          toolIds: [TRANSFER_TOOL_ID()],
         },
         voice: { provider: 'vapi', voiceId: 'Nico' },
         maxDurationSeconds: 120,

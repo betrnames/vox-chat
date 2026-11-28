@@ -13,13 +13,48 @@
  *   LEAD_SHEET_WEBHOOK_URL — Apps Script web app
  */
 
-import crypto from 'node:crypto'
+// Runtime-neutral (Node 18+, Cloudflare Workers): WebCrypto + btoa/atob only, no node: imports.
+const enc = new TextEncoder()
+
+function bytesToB64Url(bytes) {
+  let bin = ''
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i])
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+
+function strToB64Url(str) {
+  return bytesToB64Url(enc.encode(str))
+}
+
+function b64ToUtf8(b64) {
+  const bin = atob(b64)
+  const bytes = new Uint8Array(bin.length)
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+  return new TextDecoder().decode(bytes)
+}
+
+async function signRs256(privateKeyPem, data) {
+  const pem = String(privateKeyPem)
+    .replace(/-----BEGIN [A-Z ]*PRIVATE KEY-----/, '')
+    .replace(/-----END [A-Z ]*PRIVATE KEY-----/, '')
+    .replace(/\s+/g, '')
+  const der = Uint8Array.from(atob(pem), (c) => c.charCodeAt(0))
+  const key = await crypto.subtle.importKey(
+    'pkcs8',
+    der,
+    { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  )
+  const sig = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, enc.encode(data))
+  return bytesToB64Url(new Uint8Array(sig))
+}
 
 export function loadServiceAccount() {
   const b64 = process.env.GOOGLE_SERVICE_ACCOUNT_JSON_BASE64
   if (b64) {
     try {
-      const json = JSON.parse(Buffer.from(b64, 'base64').toString('utf8'))
+      const json = JSON.parse(b64ToUtf8(b64))
       return {
         email: json.client_email,
         key: String(json.private_key || '').replace(/\\n/g, '\n'),
@@ -52,8 +87,8 @@ export function loadServiceAccount() {
 
 export async function getAccessToken(email, privateKey, scope) {
   const now = Math.floor(Date.now() / 1000)
-  const header = Buffer.from(JSON.stringify({ alg: 'RS256', typ: 'JWT' })).toString('base64url')
-  const claim = Buffer.from(
+  const header = strToB64Url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))
+  const claim = strToB64Url(
     JSON.stringify({
       iss: email,
       scope: scope || 'https://www.googleapis.com/auth/spreadsheets',
@@ -61,12 +96,9 @@ export async function getAccessToken(email, privateKey, scope) {
       iat: now,
       exp: now + 3600,
     }),
-  ).toString('base64url')
+  )
   const unsigned = `${header}.${claim}`
-  const signer = crypto.createSign('RSA-SHA256')
-  signer.update(unsigned)
-  signer.end()
-  const sig = signer.sign(privateKey, 'base64url')
+  const sig = await signRs256(privateKey, unsigned)
   const jwt = `${unsigned}.${sig}`
 
   const res = await fetch('https://oauth2.googleapis.com/token', {

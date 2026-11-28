@@ -29,6 +29,13 @@ function getClientIp(req) {
 
 function checkRateLimit(ip) {
   const now = Date.now()
+  // Lazy cleanup (no module-scope timers: Workers forbid them)
+  if (rateLimitHits.size > 500) {
+    for (const [k, e] of rateLimitHits.entries()) if (now >= e.resetAt) rateLimitHits.delete(k)
+  }
+  for (const [phone, row] of pendingReviews.entries()) {
+    if (now - row.sentAt > 48 * 60 * 60 * 1000) pendingReviews.delete(phone)
+  }
   let entry = rateLimitHits.get(ip)
   if (!entry || now >= entry.resetAt) {
     entry = { count: 0, resetAt: now + RATE_LIMIT_WINDOW_MS }
@@ -38,16 +45,6 @@ function checkRateLimit(ip) {
   return entry.count <= RATE_LIMIT_MAX
 }
 
-const rateCleanup = setInterval(() => {
-  const now = Date.now()
-  for (const [ip, entry] of rateLimitHits.entries()) {
-    if (now >= entry.resetAt) rateLimitHits.delete(ip)
-  }
-  for (const [phone, row] of pendingReviews.entries()) {
-    if (now - row.sentAt > 48 * 60 * 60 * 1000) pendingReviews.delete(phone)
-  }
-}, RATE_LIMIT_WINDOW_MS)
-if (typeof rateCleanup.unref === 'function') rateCleanup.unref()
 
 async function notifyChannels(payload) {
   const formspree =

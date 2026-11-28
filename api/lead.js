@@ -20,6 +20,10 @@ function getClientIp(req) {
 
 function checkRateLimit(ip) {
   const now = Date.now()
+  // Lazy cleanup (no module-scope timers: Workers forbid them)
+  if (rateLimitHits.size > 500) {
+    for (const [k, e] of rateLimitHits.entries()) if (now >= e.resetAt) rateLimitHits.delete(k)
+  }
   let entry = rateLimitHits.get(ip)
   if (!entry || now >= entry.resetAt) {
     entry = { count: 0, resetAt: now + RATE_LIMIT_WINDOW_MS }
@@ -29,13 +33,6 @@ function checkRateLimit(ip) {
   return entry.count <= RATE_LIMIT_MAX
 }
 
-const rateLimitCleanup = setInterval(function () {
-  const now = Date.now()
-  for (const [ip, entry] of rateLimitHits.entries()) {
-    if (now >= entry.resetAt) rateLimitHits.delete(ip)
-  }
-}, RATE_LIMIT_WINDOW_MS)
-if (typeof rateLimitCleanup.unref === 'function') rateLimitCleanup.unref()
 
 function clean(s, max) {
   max = max || 200

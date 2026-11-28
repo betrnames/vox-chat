@@ -14,7 +14,7 @@ function clean(s, max = 200) {
 }
 
 async function readBody(req) {
-  if (req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) {
+  if (req.body && typeof req.body === 'object') {
     return req.body
   }
   if (typeof req.body === 'string') {

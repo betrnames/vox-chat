@@ -88,7 +88,7 @@ export async function sendTwilioSms(to, body, options = {}) {
   }
 
   const url = `https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`
-  const auth = Buffer.from(`${sid}:${token}`).toString('base64')
+  const auth = btoa(`${sid}:${token}`)
   const res = await fetch(url, {
     method: 'POST',
     headers: {
