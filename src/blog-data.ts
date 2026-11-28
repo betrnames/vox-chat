@@ -30,7 +30,7 @@ export const blogPosts: BlogPost[] = [
     image: '/blog/manteca-contractors-double-google-reviews.png',
     imageAlt: 'Manteca contractors can grow from 25 to 80+ Google reviews in 90 days with automated review requests',
     title: 'How Manteca Contractors Can Double Google Reviews in 90 Days',
-    excerpt: 'Automated review generation sends timed text messages after completed jobs, directing satisfied customers to Google while routing unhappy ones to you privately. For Manteca contractors, this system consistently doubles review counts within 90 days.',
+    excerpt: 'Automated review generation sends timed text messages after completed jobs, asking every customer, happy or not, to leave an honest Google review with the same one-tap link, and alerting you right away when someone reports a problem so you can fix it. For Manteca contractors, this system consistently doubles review counts within 90 days.',
     date: 'Jul 18, 2026',
     readTime: '9 min read',
     tag: 'Reviews',
@@ -46,7 +46,7 @@ export const blogPosts: BlogPost[] = [
       {
         type: 'html',
         heading: 'What is automated review generation for contractors?',
-        body: '<p>Automated review generation is the process of sending timed, personalized text messages to customers after a completed service call, directing satisfied customers to leave a Google review while routing dissatisfied customers to the business owner privately. For Manteca contractors — HVAC techs, plumbers, electricians, and roofers serving the 209 corridor from Lathrop to Ripon — this system consistently doubles Google review counts within 90 days.</p><p>The system works because it removes the two biggest barriers to getting reviews: remembering to ask, and making it easy for the customer to respond. Instead of relying on a technician to ask at the door (which happens maybe 30% of the time), every completed job triggers an automated, perfectly-timed text message with a one-tap link to your Google Business Profile.</p>',
+        body: '<p>Automated review generation is the process of sending timed, personalized text messages to customers after a completed service call, asking every customer, happy or not, to leave an honest Google review with the same one-tap link, and alerting the business owner right away when someone reports a problem so they can fix it. For Manteca contractors — HVAC techs, plumbers, electricians, and roofers serving the 209 corridor from Lathrop to Ripon — this system consistently doubles Google review counts within 90 days.</p><p>The system works because it removes the two biggest barriers to getting reviews: remembering to ask, and making it easy for the customer to respond. Instead of relying on a technician to ask at the door (which happens maybe 30% of the time), every completed job triggers an automated, perfectly-timed text message with a one-tap link to your Google Business Profile.</p>',
       },
       {
         type: 'html',
@@ -70,7 +70,7 @@ export const blogPosts: BlogPost[] = [
           ['Consistency', 'Depends on the tech', 'Every job, every time'],
           ['Follow-up if no response', 'Almost never', 'Automatic at 48 hours'],
           ['Monthly new reviews', '0–2 reviews', '8–15 reviews'],
-          ['Negative review filtering', 'None', 'Automatic sentiment routing'],
+          ['Problem alerts', 'None', 'Instant owner alert when a customer reports an issue'],
         ],
       },
       {
